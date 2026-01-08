@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Richiesta Preventivo - ATTILA GROUP</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root { --primary: #000000; --gold: #c59d25; --bg: #f4f4f9; --ok: #28a745; }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg); margin: 0; padding: 0; color: #333; padding-bottom: 100px; 
+        }
+        
+        .app-header { background-color: #000; color: #fff; padding: 20px; text-align: center; border-bottom: 4px solid var(--gold); }
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid var(--gold); }
+        
+        h2, h3 { margin-top: 0; color: #000; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; color: #555; font-size: 0.9em; }
+        
+        input, select, textarea { 
+            width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; 
+            font-size: 16px; background-color: #fff; margin-bottom: 10px;
+        }
+        input:focus, select:focus { border-color: var(--gold); outline: none; }
+
+        /* GRIGLIE */
+        .row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .row-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        @media(max-width: 600px) { .row-grid, .row-grid-3 { grid-template-columns: 1fr; } }
+
+        /* BOTTONI */
+        .btn { 
+            width: 100%; padding: 15px; border: none; border-radius: 6px; 
+            font-size: 1rem; cursor: pointer; font-weight: bold; margin-top: 10px; 
+            text-transform: uppercase; color: white; display:flex; align-items:center; justify-content:center; gap:10px;
+        }
+        .btn-add { background: #333; border: 1px solid var(--gold); color: #fff; }
+        .btn-wa { background-color: #25D366; }
+        .btn-pdf { background-color: #0056b3; }
+        .btn-del { background-color: #dc3545; width: auto; padding: 5px 10px; font-size: 0.8em; margin:0; }
+
+        /* ITEM FINESTRA */
+        .window-item { background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 6px; margin-bottom: 15px; position: relative; }
+        .window-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        
+        .checkbox-group { display: flex; flex-direction: column; gap: 10px; background: #fff3cd; padding: 15px; border-radius: 5px; }
+        .chk-row { display: flex; align-items: center; gap: 10px; }
+        .chk-row input { width: 20px; height: 20px; margin: 0; }
+
+        /* AREA RENDER (Nascosta) */
+        #renderArea { position: absolute; top: -9999px; left: -9999px; width: 800px; background: white; padding: 40px; }
+        .out-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .out-table th, .out-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .out-table th { background: #000; color: #fff; }
+
+        /* INTRO */
+        .intro-text { text-align: center; margin-bottom: 20px; color: #666; font-size: 0.95em; }
+    </style>
+</head>
+<body>
+
+    <div class="app-header">
+        <h2 style="margin:0; color:var(--gold);">ATTILA GROUP</h2>
+        <div style="font-size:0.9rem;">Richiesta Preventivo Online</div>
+    </div>
+
+    <div class="container">
+        <p class="intro-text">Compila il modulo sottostante per richiedere un preventivo gratuito per le tue nuove persiane.</p>
+
+        <div class="card">
+            <h3>1. I Tuoi Dati</h3>
+            <div class="row-grid">
+                <div><label>Nome e Cognome</label><input type="text" id="nome" placeholder="Es. Mario Rossi"></div>
+                <div><label>Telefono</label><input type="tel" id="telefono" placeholder="Es. 333 1234567"></div>
+            </div>
+            <div class="row-grid">
+                <div><label>Email (Facoltativo)</label><input type="email" id="email"></div>
+                <div><label>Città di installazione</label><input type="text" id="citta"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>2. Misure e Tipologia</h3>
+            <div id="listaFinestre"></div>
+            <button class="btn btn-add" onclick="aggiungiFinestra()">+ Aggiungi Persiana</button>
+        </div>
+
+        <div class="card">
+            <h3>3. Servizi e Finiture</h3>
+            <div class="row-grid">
+                <div>
+                    <label>Colore Desiderato</label>
+                    <input type="text" id="colore" placeholder="Es. Verde RAL 6005, Tinta Legno...">
+                </div>
+                <div>
+                    <label>Note Aggiuntive</label>
+                    <input type="text" id="note" placeholder="Piano alto, ZTL, Difficoltà accesso...">
+                </div>
+            </div>
+            <label>Servizi Richiesti:</label>
+            <div class="checkbox-group">
+                <div class="chk-row"><input type="checkbox" id="chkMontaggio" checked> <label style="margin:0">Desidero il Montaggio (Posa in opera)</label></div>
+                <div class="chk-row"><input type="checkbox" id="chkSmaltimento"> <label style="margin:0">Smaltimento vecchie persiane</label></div>
+                <div class="chk-row"><input type="checkbox" id="chkDiscarica"> <label style="margin:0">Oneri Discarica</label></div>
+            </div>
+        </div>
+
+        <div class="card" style="text-align: center; border-color: #28a745;">
+            <h3>4. Invia Richiesta</h3>
+            <p style="font-size:0.9em;">Cliccando su "Invia WhatsApp" si aprirà la chat con Attila Group con i dati già precompilati.</p>
+            <button class="btn btn-wa" onclick="inviaWhatsApp()">📲 INVIA RICHIESTA WHATSAPP</button>
+            <button class="btn btn-pdf" onclick="generaPDF()">📄 SCARICA RIEPILOGO PDF</button>
+        </div>
+
+    </div>
+
+    <div id="renderArea">
+        <h1 style="border-bottom: 3px solid #c59d25;">RICHIESTA PREVENTIVO</h1>
+        <p><strong>Cliente:</strong> <span id="pdfNome"></span></p>
+        <p><strong>Contatti:</strong> <span id="pdfTel"></span> | <span id="pdfEmail"></span></p>
+        <p><strong>Cantiere:</strong> <span id="pdfCitta"></span></p>
+        <p><strong>Colore:</strong> <span id="pdfColore"></span></p>
+        
+        <table class="out-table">
+            <thead>
+                <tr>
+                    <th>Q.tà</th>
+                    <th>Posizione</th>
+                    <th>Tipologia</th>
+                    <th>Misure (L x H)</th>
+                    <th>Dettagli</th>
+                </tr>
+            </thead>
+            <tbody id="pdfTableBody"></tbody>                  
+        </table>
+
+        <div style="margin-top: 20px; padding: 10px; background: #eee;">
+            <strong>Servizi Richiesti:</strong>
+            <ul id="pdfServizi"></ul>
+            <p><strong>Note:</strong> <span id="pdfNote"></span></p>
+        </div>
+        <div style="margin-top: 30px; font-size: 0.8em; text-align: center;">Documento generato da Attila Group Web Form</div>
+    </div>
+
+    <script>
+        // --- CONFIGURAZIONE ---
+        const NUMERO_ATTILA = "+393275997909"; 
+        
+        // IL LINK DEL TUO DATABASE (GOOGLE SHEET)
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyltmR3pIp67RcKWMKAUSZ-za4UJH8CPF0KUAJcBZm_RP_L1jc-xJZ2g2yPkMiApIjh/exec"; 
+
+        let count = 0;
+
+        function aggiungiFinestra() {
+            count++;
+            const html = `
+            <div class="window-item" id="win-${count}">
+                <div class="window-header">
+                    <strong>Persiana #${count}</strong>
+                    <button class="btn btn-del" onclick="rimuovi(${count})">ELIMINA</button>
+                </div>
+                <div class="row-grid-3">
+                    <div><label>Q.tà</label><input type="number" class="qty" value="1"></div>
+                    <div><label>Posizione</label><input type="text" class="pos" placeholder="Es. Cucina"></div>
+                    <div><label>Tipo</label><select class="tipo"><option>Finestra</option><option>PortaFinestra</option></select></div>
+                </div>
+                <div class="row-grid">
+                    <div><label>Larghezza (mm)</label><input type="number" class="w" placeholder="Es. 800"></div>
+                    <div><label>Altezza (mm)</label><input type="number" class="h" placeholder="Es. 1200"></div>
+                </div>
+                <div class="row-grid">
+                    <div><label>Ante</label><select class="ante"><option value="1">1 Anta</option><option value="2" selected>2 Ante</option><option value="3">3 Ante</option><option value="4">4 Ante</option></select></div>
+                    <div><label>Apertura</label><select class="aper"><option>Battente</option><option>Scorrevole</option><option>Libro/Pacchetto</option></select></div>
+                </div>
+                <div>
+                    <label>Tipologia Lamelle</label>
+                    <select class="lamelle">
+                        <option value="Fisse">Fisse (Standard)</option>
+                        <option value="Orientabili">Orientabili</option>
+                        <option value="Sportello Alla Genovese">Sportello Alla Genovese</option>
+                        <option value="Cieche">Cieche</option>
+                    </select>
+                </div>
+            </div>`;
+            document.getElementById('listaFinestre').insertAdjacentHTML('beforeend', html);
+        }
+
+        function rimuovi(id) {
+            document.getElementById(`win-${id}`).remove();
+        }
+
+        function raccogliDati() {
+            const rows = document.querySelectorAll('.window-item');
+            if(rows.length === 0) return null;
+
+            let data = {
+                nome: document.getElementById('nome').value,
+                tel: document.getElementById('telefono').value,
+                email: document.getElementById('email').value,
+                citta: document.getElementById('citta').value,
+                colore: document.getElementById('colore').value,
+                note: document.getElementById('note').value,
+                servizi: [],
+                infissi: []
+            };
+
+            if(!data.nome || !data.tel) { alert("Inserisci almeno Nome e Telefono."); return null; }
+
+            if(document.getElementById('chkMontaggio').checked) data.servizi.push("Montaggio");
+            if(document.getElementById('chkSmaltimento').checked) data.servizi.push("Smaltimento");
+            if(document.getElementById('chkDiscarica').checked) data.servizi.push("Discarica");
+
+            rows.forEach(r => {
+                data.infissi.push({
+                    qty: r.querySelector('.qty').value,
+                    pos: r.querySelector('.pos').value,
+                    tipo: r.querySelector('.tipo').value,
+                    w: r.querySelector('.w').value,
+                    h: r.querySelector('.h').value,
+                    ante: r.querySelector('.ante').value,
+                    aper: r.querySelector('.aper').value,
+                    lamelle: r.querySelector('.lamelle').value
+                });
+            });
+
+            return data;
+        }
+
+        // --- FUNZIONE PER INVIARE I DATI A GOOGLE SHEETS ---
+        function inviaDatiAlDatabase(payload) {
+            // Controllo rimosso perché il link è già inserito correttamente.
+            
+            fetch(GOOGLE_SCRIPT_URL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify(payload) 
+            })
+            .then(() => { 
+                console.log("Richiesta salvata nel Database!"); 
+            })
+            .catch(err => console.error("Errore salvataggio DB:", err));
+        }
+
+        function inviaWhatsApp() {
+            const d = raccogliDati();
+            if(!d) return;
+
+            // Invia anche al database quando clicca su WhatsApp
+            inviaDatiAlDatabase(d);
+
+            let text = `*RICHIESTA PREVENTIVO WEB*\n`;
+            text += `👤 ${d.nome}\n📞 ${d.tel}\n📍 ${d.citta}\n🎨 ${d.colore}\n\n`;
+            text += `*ELENCO PERSIANE:*\n`;
+            
+            d.infissi.forEach((inf, i) => {
+                text += `${i+1}) n.${inf.qty} ${inf.tipo} ${inf.w}x${inf.h}mm - ${inf.ante} ante - ${inf.lamelle}\n`;
+            });
+
+            text += `\n*SERVIZI:* ${d.servizi.join(', ') || 'Nessuno'}\n`;
+            if(d.note) text += `*NOTE:* ${d.note}`;
+
+            const url = `https://wa.me/${NUMERO_ATTILA}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function generaPDF() {
+            const d = raccogliDati();
+            if(!d) return;
+
+            // --- SALVATAGGIO SU GOOGLE SHEET ---
+            inviaDatiAlDatabase(d);
+            // -----------------------------------
+
+            // Popola HTML nascosto
+            document.getElementById('pdfNome').innerText = d.nome;
+            document.getElementById('pdfTel').innerText = d.tel;
+            document.getElementById('pdfEmail').innerText = d.email;
+            document.getElementById('pdfCitta').innerText = d.citta;
+            document.getElementById('pdfColore').innerText = d.colore || "Non specificato";
+            document.getElementById('pdfNote').innerText = d.note;
+
+            let htmlTable = "";
+            d.infissi.forEach(inf => {
+                htmlTable += `<tr>
+                    <td>${inf.qty}</td>
+                    <td>${inf.pos}</td>
+                    <td>${inf.tipo}</td>
+                    <td>${inf.w} x ${inf.h}</td>
+                    <td>${inf.ante} Ante, ${inf.aper}, <strong>${inf.lamelle}</strong></td>
+                </tr>`;
+            });
+            document.getElementById('pdfTableBody').innerHTML = htmlTable;
+
+            let htmlServ = "";
+            d.servizi.forEach(s => htmlServ += `<li>${s}</li>`);
+            document.getElementById('pdfServizi').innerHTML = htmlServ;
+
+            // Genera PDF
+            const element = document.getElementById('renderArea');
+            const { jsPDF } = window.jspdf;
+            
+            html2canvas(element, { scale: 2 }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgProps = pdf.getImageProperties(imgData);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`Richiesta_${d.nome.replace(/\s/g, '_')}.pdf`);
+            });
+        }
+
+        // Inizia con una riga vuota
+        aggiungiFinestra();
+    </script>
+</body>
+</html>
